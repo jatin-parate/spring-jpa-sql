@@ -1,17 +1,9 @@
 package com.crio.online_grocery.repositories;
 
-import com.crio.online_grocery.entities.Customer;
+import com.crio.online_grocery.models.Customer;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-import org.springframework.data.repository.*;
-
-import java.util.List;
-
-public interface CustomerRepository extends Repository<Customer, Long> {
-  List<Customer> findAll();
-
-  Customer findById(Long id);
-
-  Customer save(Customer customer);
-
-  void delete(Customer customer);
+@Repository
+public interface CustomerRepository extends JpaRepository<Customer, Long> {
 }

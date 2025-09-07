@@ -1,15 +1,15 @@
 package com.crio.online_grocery.exchanges;
 
-import com.crio.online_grocery.dto.Customer;
+import com.crio.online_grocery.dtos.CustomerDto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.NonNull;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-@Data()
-@AllArgsConstructor()
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class GetCustomersResponse {
-  @NonNull()
-  private List<Customer> customers;
+  private List<CustomerDto> customers;
 }

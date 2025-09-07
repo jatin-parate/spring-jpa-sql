@@ -1,52 +1,64 @@
 package com.crio.online_grocery.services;
 
-import com.crio.online_grocery.dto.Customer;
-import com.crio.online_grocery.exchanges.CreateCustomerRequest;
-import com.crio.online_grocery.exchanges.GetCustomerByIdResponse;
+import com.crio.online_grocery.dtos.CustomerDto;
 import com.crio.online_grocery.exchanges.GetCustomersResponse;
-import com.crio.online_grocery.exchanges.PatchCustomerRequest;
-import com.crio.online_grocery.repositoryServices.CustomerRepositoryService;
+import com.crio.online_grocery.exchanges.ResourceNotFoundException;
+import com.crio.online_grocery.mappers.CustomerMapper;
+import com.crio.online_grocery.models.Customer;
+import com.crio.online_grocery.repositories.CustomerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service()
 public class CustomerService {
   @Autowired
-  private CustomerRepositoryService customerRepositoryService;
+  private CustomerRepository customerRepository;
+
+  @Autowired
+  private CustomerMapper customerMapper;
 
   public GetCustomersResponse getAll() {
-    return new GetCustomersResponse(customerRepositoryService.findAllCustomers());
+    List<Customer> customers = customerRepository.findAll();
+
+    List<CustomerDto> customerDtos = customers.stream()
+        .map(customerMapper::customerToCustomerDto)
+        .collect(Collectors.toList());
+
+    return new GetCustomersResponse(customerDtos);
   }
 
-  public GetCustomerByIdResponse getById(int id) {
-    Customer result = customerRepositoryService.findById(id);
-    if (result == null) return null;
-    return new GetCustomerByIdResponse(result);
+  public CustomerDto getCustomerById(Long id) {
+    Customer customer = customerRepository.findById(id)
+        .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + id));
+    return customerMapper.customerToCustomerDto(customer);
   }
 
-  public GetCustomerByIdResponse createOne(CreateCustomerRequest requestBody) {
-    return new GetCustomerByIdResponse(customerRepositoryService.create(requestBody));
+  public CustomerDto createCustomer(CustomerDto customerDto) {
+    Customer customer = customerMapper.customerDtoToCustomer(customerDto);
+    Customer savedCustomer = customerRepository.save(customer);
+    return customerMapper.customerToCustomerDto(savedCustomer);
   }
 
-  public GetCustomerByIdResponse updateOne(int id, PatchCustomerRequest requestBody) {
-    Customer existingCustomer = customerRepositoryService.findById(id);
+  public CustomerDto updateCustomer(Long id, CustomerDto customerDto) {
+    Customer existingCustomer = customerRepository.findById(id)
+        .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + id));
 
-    if (existingCustomer == null) {
-      return null;
+    existingCustomer.setName(customerDto.getName());
+    existingCustomer.setEmail(customerDto.getEmail());
+    existingCustomer.setAddress(customerDto.getAddress());
+    existingCustomer.setPhone(customerDto.getPhone());
+
+    Customer updatedCustomer = customerRepository.save(existingCustomer);
+    return customerMapper.customerToCustomerDto(updatedCustomer);
+  }
+
+  public void deleteCustomer(Long id) {
+    if (!customerRepository.existsById(id)) {
+      throw new ResourceNotFoundException("Customer not found with id: " + id);
     }
-
-    return new GetCustomerByIdResponse(customerRepositoryService.updateOne(existingCustomer, requestBody));
-  }
-
-  public GetCustomerByIdResponse deleteById(long id) {
-    Customer customer = customerRepositoryService.findById(id);
-
-    if (customer == null) {
-      return null;
-    }
-
-    customerRepositoryService.delete(customer);
-
-    return new GetCustomerByIdResponse(customer);
+    customerRepository.deleteById(id);
   }
 }
